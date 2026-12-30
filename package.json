@@ -1,0 +1,24 @@
+{
+  "name": "tractor-import",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "workspaces": [
+    "server",
+    "client"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n api,web -c green,cyan \"npm run dev -w server\" \"npm run dev -w client\"",
+    "build": "npm run build -w client",
+    "start": "npm start -w server",
+    "test": "npm test -w server",
+    "seed:demo": "npm run seed:demo -w server",
+    "create-admin": "npm run create-admin -w server"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0"
+  }
+}
