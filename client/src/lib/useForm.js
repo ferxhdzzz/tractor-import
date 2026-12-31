@@ -1,19 +1,19 @@
 import { useCallback, useRef, useState } from 'react';
 import { alertError, alertWarning } from './alerts.js';
 import { parseAmount } from './format.js';
-
+ 
 /** Estado de formulario: valores como texto, errores por campo y conversión de montos al enviar. */
 export function useForm(initial, { amounts = [] } = {}) {
   const [values, setValues] = useState(initial);
   const [errors, setErrors] = useState({});
   const [busy, setBusy] = useState(false);
   const start = useRef(JSON.stringify(initial));
-
+ 
   const set = useCallback((name, value) => {
     setValues((v) => ({ ...v, [name]: value }));
     setErrors((e) => (e[name] ? { ...e, [name]: undefined } : e));
   }, []);
-
+ 
   const submit = (send) => async (event) => {
     event?.preventDefault();
     if (busy) return;
@@ -42,6 +42,7 @@ export function useForm(initial, { amounts = [] } = {}) {
       setBusy(false);
     }
   };
-
+ 
   return { values, set, errors, busy, submit, dirty: JSON.stringify(values) !== start.current };
 }
+ 
