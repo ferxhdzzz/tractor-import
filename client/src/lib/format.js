@@ -13,6 +13,12 @@ export const day = (s) => {
   const [y, m, d] = s.split('-').map(Number);
   return `${d} ${MONTHS[m - 1]} ${y}`;
 };
+/** "2026-05-11" → "11 de mayo de 2026" */
+export const dayLong = (s) => {
+  if (!s) return '';
+  const [y, m, d] = s.split('-').map(Number);
+  return `${d} de ${MONTHS_LONG[m - 1].toLowerCase()} de ${y}`;
+};
 export const isoDay = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 export const today = () => isoDay(new Date());
 
