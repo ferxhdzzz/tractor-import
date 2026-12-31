@@ -1,12 +1,12 @@
-import { Receipt } from 'lucide-react';
-import ResourcePage, { FormDrawer, Primary, save } from '../components/ResourcePage.jsx';
-import { Details, FormSection, Input, Note, Segmented, Tag, TotalBar } from '../components/ui.jsx';
-import { amountText, day, money, number, parseAmount, today, total } from '../lib/format.js';
+import { FaTruck } from 'react-icons/fa6';
+import ResourcePage, { FormShell, save } from '../components/ResourcePage.jsx';
+import { Details, FormSection, Input, Note, Segmented, TotalField } from '../components/ui.jsx';
+import { amountText, day, dayLong, money, number, parseAmount, today, total } from '../lib/format.js';
 import { useForm } from '../lib/useForm.js';
 
 const EXTRAS = [
-  ['fuel', 'Combustible'], ['landFare', 'Pasaje terrestre'], ['airFare', 'Pasaje aéreo'],
-  ['seaFare', 'Pasaje marítimo'], ['transportRental', 'Alquiler de transporte'], ['lodging', 'Hospedaje'],
+  ['fuel', 'Combustible'], ['landFare', 'Pasaje Terrestre'], ['airFare', 'Pasaje Aéreo'],
+  ['seaFare', 'Pasaje Marítimo'], ['transportRental', 'Alquiler de Transporte'], ['lodging', 'Hospedaje'],
 ];
 const unit = (mode) => (mode === 'dias' ? ['Días', 'día'] : ['Horas', 'hora']);
 
@@ -22,20 +22,20 @@ function ExpenseForm({ doc, title, onClose, onSaved }) {
   const labor = Math.round((parseAmount(v.quantity) || 0) * Math.round((parseAmount(v.unitCost) || 0) * 100)) / 100;
   const [plural, singular] = unit(v.mode);
   return (
-    <FormDrawer title={title} subtitle={doc?.code} form={form} onClose={onClose} onSubmit={form.submit(async (p) => onSaved(await save('gastos', doc, p)))}>
-      <Segmented label="Tipo de cálculo" value={v.mode} onChange={(m) => form.set('mode', m)} options={[['dias', 'Cálculo por días'], ['horas', 'Cálculo por horas']]} />
-      <FormSection title="Datos del gasto">
-        <Input form={form} name="name" label="Nombre del gasto" required placeholder="Ej. Viaje a revisar excavadora" className="sm:col-span-2" maxLength={160} />
-        <Input form={form} name="quantity" label={`Cantidad de ${plural.toLowerCase()}`} type="number" required />
+    <FormShell doc={doc} title={title} form={form} onClose={onClose} onSubmit={form.submit(async (p) => onSaved(await save('gastos', doc, p)))}>
+      <Segmented label="Tipo de cálculo" value={v.mode} onChange={(m) => form.set('mode', m)} options={[['dias', 'Cálculo por Días'], ['horas', 'Cálculo por Horas']]} />
+      <FormSection cols={4}>
+        <Input form={form} name="name" label="Nombre del Gasto" required placeholder="Ej. Viaje a revisar maquinaria" maxLength={160} />
+        <Input form={form} name="quantity" label={`Cantidad de ${plural}`} type="number" required placeholder="0" />
         <Input form={form} name="unitCost" label={`Costo por ${singular}`} type="money" hint={labor > 0 ? `Subtotal: ${money(labor)}` : undefined} />
-        <Input form={form} name="date" label="Fecha del gasto" type="date" required />
-      </FormSection>
-      <FormSection title="Viaje y transporte">
+        <Input form={form} name="date" label="Fecha del Gasto" type="date" required />
         {EXTRAS.map(([k, label]) => <Input key={k} form={form} name={k} label={label} type="money" />)}
-        <Input form={form} name="notes" label="Observaciones / detalles" type="textarea" className="sm:col-span-2" />
+        <TotalField label="Total General del Gasto" value={total(labor, ...EXTRAS.map(([k]) => v[k]))} className="xl:col-span-2 in-[dialog]:col-span-full" />
       </FormSection>
-      <TotalBar label="Total general del gasto" note={`${plural} más viaje y transporte`} value={total(labor, ...EXTRAS.map(([k]) => v[k]))} />
-    </FormDrawer>
+      <FormSection>
+        <Input form={form} name="notes" label="Observaciones / Detalles" type="textarea" placeholder="Motivo del viaje, lugar o personas que participaron" className="in-[dialog]:col-span-full" />
+      </FormSection>
+    </FormShell>
   );
 }
 
@@ -56,17 +56,22 @@ const ExpenseDetail = ({ doc }) => (
 export default function Expenses() {
   return (
     <ResourcePage
-      path="gastos" title="Gastos operativos" intro="Trabajo por día o por hora, viajes, combustible y hospedaje."
-      noun={['gasto', 'gastos']} newLabel="Nuevo gasto" formTitle={['Nuevo gasto', 'Editar gasto']}
-      searchHint="Buscar por código o nombre" filters={[['dias', 'Por días'], ['horas', 'Por horas']]}
+      path="gastos" title="Gastos Operativos" noun={['gasto', 'gastos']} newLabel="Agregar Gasto" editTitle="Editar Gasto"
+      savedLabel={['Gasto guardado', 'Gasto actualizado', 'Gasto eliminado']}
+      searchHint="Buscar por código o nombre del gasto" filters={[['dias', 'Por días'], ['horas', 'Por horas']]}
+      sorts={[['name', 'Nombre'], ['-date', 'Fecha del gasto'], ['-total', 'Total más alto'], ['total', 'Total más bajo']]}
       summary={(t) => money(t.total)} nameOf={(d) => d.name}
-      columns={[
-        { label: 'Gasto', sort: 'name', cell: (r) => <Primary title={r.name} sub={r.code} /> },
-        { label: 'Cálculo', cell: (r) => <Tag tone={r.mode === 'dias' ? 'green' : 'gray'}>{number(r.quantity)} {r.quantity === 1 ? unit(r.mode)[1] : unit(r.mode)[0].toLowerCase()}</Tag> },
-        { label: 'Fecha', sort: 'date', cell: (r) => day(r.date) },
-        { label: 'Total', sort: 'total', right: true, cell: (r) => <strong className="font-semibold">{money(r.total)}</strong> },
-      ]}
-      Form={ExpenseForm} Detail={ExpenseDetail} emptyIcon={Receipt}
+      card={(d) => ({
+        title: d.name,
+        badge: `Gasto: ${dayLong(d.date)}`,
+        rows: [
+          ['Cálculo', `${number(d.quantity)} ${d.quantity === 1 ? unit(d.mode)[1] : unit(d.mode)[0].toLowerCase()} a ${money(d.unitCost)}`],
+          ['Observaciones', d.notes || 'Sin observaciones.'],
+        ],
+        amounts: [[unit(d.mode)[0], money(d.labor)], ...EXTRAS.filter(([k]) => d[k] > 0).map(([k, label]) => [label, money(d[k])])],
+        total: ['Total', money(d.total)],
+      })}
+      Form={ExpenseForm} Detail={ExpenseDetail} emptyIcon={FaTruck}
       emptyText="Registra viajes, combustible y jornadas para conocer el costo real de operar."
       deleteNote="El gasto dejará de contar en los reportes. Esta acción no se puede deshacer."
     />

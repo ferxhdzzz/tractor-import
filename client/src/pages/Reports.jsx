@@ -2,7 +2,8 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { FileSpreadsheet, Printer } from 'lucide-react';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Button, cx, LoadError, Loading, useToast } from '../components/ui.jsx';
+import { Button, cx, LoadError, Loading } from '../components/ui.jsx';
+import { alertError, alertSuccess } from '../lib/alerts.js';
 import { api, query } from '../lib/api.js';
 import { day, isoDay, money, number, PAYMENT } from '../lib/format.js';
 
@@ -61,7 +62,6 @@ async function exportExcel(report, { rows, totals }, fileName) {
 
 export default function Reports() {
   const [params, setParams] = useSearchParams();
-  const toast = useToast();
   const [exporting, setExporting] = useState(false);
   const type = REPORTS[params.get('tipo')] ? params.get('tipo') : 'resumen';
   const report = REPORTS[type];
@@ -84,8 +84,9 @@ export default function Reports() {
     setExporting(true);
     try {
       await exportExcel(report, q.data, `tractor-import-${type}-${isoDay(new Date())}.xlsx`);
+      alertSuccess('Reporte descargado', 'Búscalo en tu carpeta de descargas.');
     } catch {
-      toast('No se pudo crear el archivo de Excel. Inténtalo de nuevo.', 'error');
+      alertError('No se pudo crear el archivo de Excel. Inténtalo de nuevo.');
     } finally {
       setExporting(false);
     }
@@ -94,25 +95,25 @@ export default function Reports() {
   return (
     <>
       <div className="flex flex-wrap items-end justify-between gap-4 print:hidden">
-        <div><h1 className="wide text-2xl font-extrabold tracking-tight sm:text-3xl">Reportes</h1><p className="mt-1 text-muted">Consulta un periodo y llévatelo a Excel o PDF.</p></div>
+        <div><h1 className="text-3xl font-bold text-forest">Reportes</h1><p className="mt-1 text-[#33463a]">Consulta un periodo y llévatelo a Excel o PDF.</p></div>
         <div className="flex gap-2">
           <Button variant="secondary" icon={Printer} disabled={!ready} onClick={() => window.print()}>Imprimir o PDF</Button>
           <Button icon={FileSpreadsheet} disabled={!ready} busy={exporting} onClick={download}>Excel</Button>
         </div>
       </div>
 
-      <div role="group" aria-label="Tipo de reporte" className="mt-6 flex gap-1 overflow-x-auto border-b border-line print:hidden">
-        {Object.entries(REPORTS).map(([k, r]) => <button key={k} type="button" aria-pressed={k === type} onClick={() => pickType(k)} className={cx('-mb-px min-h-11 border-b-[3px] px-3.5 text-[15px] font-semibold whitespace-nowrap -outline-offset-2', k === type ? 'border-field text-ink' : 'border-transparent text-muted hover:text-ink')}>{r.label}</button>)}
+      <div role="group" aria-label="Tipo de reporte" className="mt-6 flex gap-1 overflow-x-auto border-b border-[#a9bba9] print:hidden">
+        {Object.entries(REPORTS).map(([k, r]) => <button key={k} type="button" aria-pressed={k === type} onClick={() => pickType(k)} className={cx('-mb-px min-h-11 border-b-[3px] px-3.5 text-[15px] font-semibold whitespace-nowrap -outline-offset-2', k === type ? 'border-forest text-forest' : 'border-transparent text-[#33463a] hover:text-ink')}>{r.label}</button>)}
       </div>
 
-      {report.undated ? <p className="mt-5 text-muted print:hidden">{report.undated}</p> : (
+      {report.undated ? <p className="mt-5 text-[#33463a] print:hidden">{report.undated}</p> : (
         <div className="mt-5 flex flex-wrap items-end gap-x-5 gap-y-3 print:hidden">
           <div className="flex gap-3">
             <label className="text-sm font-medium">Desde<input type="date" value={from} max={to || undefined} onChange={(e) => setRange(e.target.value, to)} className="control mt-1" /></label>
             <label className="text-sm font-medium">Hasta<input type="date" value={to} min={from || undefined} onChange={(e) => setRange(from, e.target.value)} className="control mt-1" /></label>
           </div>
           <div className="flex flex-wrap gap-1">
-            {options.map(([label, a, b]) => { const on = a === from && b === to; return <button key={label} type="button" aria-pressed={on} onClick={() => setRange(a, b)} className={cx('min-h-10 rounded-lg px-3 text-sm font-semibold', on ? 'bg-sprout text-field-dark' : 'text-muted hover:bg-white hover:text-ink')}>{label}</button>; })}
+            {options.map(([label, a, b]) => { const on = a === from && b === to; return <button key={label} type="button" aria-pressed={on} onClick={() => setRange(a, b)} className={cx('min-h-10 rounded-lg px-3 text-sm font-semibold', on ? 'bg-white text-forest shadow-sm' : 'text-[#33463a] hover:bg-white/50')}>{label}</button>; })}
           </div>
         </div>
       )}
@@ -120,7 +121,7 @@ export default function Reports() {
       <section className="panel mt-5 overflow-hidden" aria-label={`Reporte: ${report.label}`}>
         <div className="border-b border-line px-5 py-4 print:px-0">
           <p className="hidden text-sm font-bold print:block">Tractor Import</p>
-          <h2 className="text-lg font-bold">{report.label}</h2>
+          <h2 className="text-xl font-bold text-forest">{report.label}</h2>
           <p className="text-sm text-muted">{period}</p>
         </div>
         {q.isPending ? <Loading /> : q.error ? <LoadError error={q.error} onRetry={q.refetch} /> : q.data.rows.length === 0 ? <p className="py-16 text-center text-muted">No hay registros en este periodo.</p> : (
@@ -135,7 +136,7 @@ export default function Reports() {
           </div>
         )}
       </section>
-      {type === 'resumen' && ready && <p className="mt-3 max-w-3xl text-sm text-muted">El resultado usa el precio acordado de cada venta, no lo cobrado. Los terrenos cuentan por su precio completo porque el sistema no registra cuánto costó adquirirlos.</p>}
+      {type === 'resumen' && ready && <p className="mt-3 max-w-3xl text-sm text-[#33463a]">El resultado usa el precio acordado de cada venta, no lo cobrado. Los terrenos cuentan por su precio completo porque el sistema no registra cuánto costó adquirirlos.</p>}
     </>
   );
 }
